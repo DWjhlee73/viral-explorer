@@ -1,0 +1,120 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  detect-changes:
+    runs-on: ubuntu-latest
+    outputs:
+      gateway: ${{ steps.changes.outputs.gateway }}
+      auth: ${{ steps.changes.outputs.auth }}
+      video: ${{ steps.changes.outputs.video }}
+      post: ${{ steps.changes.outputs.post }}
+      ai: ${{ steps.changes.outputs.ai }}
+      admin: ${{ steps.changes.outputs.admin }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: changes
+        with:
+          filters: |
+            gateway:
+              - 'gateway/**'
+              - 'packages/common/**'
+            auth:
+              - 'services/auth-service/**'
+              - 'packages/common/**'
+            video:
+              - 'services/video-analysis-service/**'
+              - 'packages/common/**'
+            post:
+              - 'services/post-analysis-service/**'
+              - 'packages/common/**'
+            ai:
+              - 'services/ai-query-service/**'
+              - 'packages/common/**'
+            admin:
+              - 'services/admin-service/**'
+              - 'packages/common/**'
+
+  build-gateway:
+    needs: detect-changes
+    if: needs.detect-changes.outputs.gateway == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: gateway/package-lock.json
+      - run: cd gateway && npm ci && npm run build
+
+  build-auth:
+    needs: detect-changes
+    if: needs.detect-changes.outputs.auth == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: services/auth-service/package-lock.json
+      - run: cd services/auth-service && npm ci && npm run build
+
+  build-video:
+    needs: detect-changes
+    if: needs.detect-changes.outputs.video == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: services/video-analysis-service/package-lock.json
+      - run: cd services/video-analysis-service && npm ci && npm run build
+
+  build-post:
+    needs: detect-changes
+    if: needs.detect-changes.outputs.post == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: services/post-analysis-service/package-lock.json
+      - run: cd services/post-analysis-service && npm ci && npm run build
+
+  build-ai:
+    needs: detect-changes
+    if: needs.detect-changes.outputs.ai == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: services/ai-query-service/package-lock.json
+      - run: cd services/ai-query-service && npm ci && npm run build
+
+  build-admin:
+    needs: detect-changes
+    if: needs.detect-changes.outputs.admin == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: services/admin-service/package-lock.json
+      - run: cd services/admin-service && npm ci && npm run build
